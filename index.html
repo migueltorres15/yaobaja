@@ -678,9 +678,9 @@
           <h3>Classic Omakase</h3>
           <p class="ocard-sub">Japanese techniques, contemporary vision & Baja ingredients</p>
           <p>8 courses. 12 seats. One sitting. We take over the kitchen every Thursday — our interpretation of Asian cuisine through a Baja lens, with vinyl soundtrack.</p>
-          <div class="ocard-price-grid">
-            <div><strong>$1,300 MXN</strong><span>8 courses · no pairing</span></div>
-            <div><strong>$1,650 MXN</strong><span>8 courses · pairing included</span></div>
+          <div class="ocard-price">
+            <strong data-om-precio>$1,650 MXN</strong>
+            <span>per person · 8 courses · drinks à la carte, paid separately</span>
           </div>
           <a href="#reserve" class="ocard-cta" data-reserva="omakase">Reserve your seat</a>
         </div>
@@ -807,7 +807,7 @@
   <div class="container">
     <div class="events-hd rv">
       <div class="section-title"><span>WHAT'S ON</span>UPCOMING<br>EVENTS</div>
-      <p style="font-size:11px;font-weight:200;letter-spacing:2px;color:var(--white-dim);text-transform:uppercase;text-align:right;max-width:200px;line-height:1.9;">Reserve via WhatsApp<br>or at the door</p>
+      <p style="font-size:11px;font-weight:200;letter-spacing:2px;color:var(--white-dim);text-transform:uppercase;text-align:right;max-width:200px;line-height:1.9;">Tickets online<br>or via WhatsApp</p>
     </div>
 
     <!-- WEEKLY RECURRING -->
@@ -839,7 +839,7 @@
         <span class="etag" style="background:var(--red);color:var(--black);border-color:var(--red);">Omakase</span>
         <div class="einfo">
           <h4>Thursday Omakase Night</h4>
-          <p>8 courses · 12 seats only · $1,300 MXN / $1,650 MXN with pairing · Book &amp; pay online</p>
+          <p>8 courses · 12 seats only · <span data-om-precio>$1,650 MXN</span> per person · Drinks à la carte · Book &amp; pay online</p>
         </div>
         <a href="#reserve" data-reserva="omakase" style="font-size:9px;font-weight:200;letter-spacing:2px;text-transform:uppercase;color:var(--black);background:var(--red);padding:8px 16px;text-decoration:none;white-space:nowrap;flex-shrink:0;">Reserve</a>
       </div>
@@ -865,18 +865,11 @@
       </div>
     </div>
 
-    <!-- SPECIAL EVENTS -->
-    <div class="rv" style="margin-top:48px;">
+    <!-- SPECIAL EVENTS: se cargan en vivo desde el POS de YAO (Eventos) -->
+    <div class="rv" style="margin-top:48px;" id="specialEvents">
       <p style="font-size:9px;font-weight:200;letter-spacing:4px;text-transform:uppercase;color:var(--white-faint);padding-bottom:16px;border-bottom:1px solid var(--white-ghost);margin-bottom:0;">Special Events</p>
-
-      <div class="erow" style="border-left:2px solid var(--red);padding-left:16px;margin-left:-18px;">
-        <div><div class="eday">07</div><div class="emonth">May</div></div>
-        <span class="etag" style="background:var(--red);color:var(--black);border-color:var(--red);">Omakase</span>
-        <div class="einfo">
-          <h4>Omakase — YAO Invites Alberto Collarte</h4>
-          <p>12 course dinner · Guest chef collaboration · Limited seats · Reservation required</p>
-        </div>
-        <a href="#reserve" style="font-size:9px;font-weight:200;letter-spacing:2px;text-transform:uppercase;color:var(--black);background:var(--red);padding:8px 16px;text-decoration:none;white-space:nowrap;flex-shrink:0;">Reserve</a>
+      <div id="eventsList">
+        <div class="erow"><div class="einfo"><p>Loading upcoming events…</p></div></div>
       </div>
     </div>
 
@@ -959,8 +952,13 @@
 <script>
   // Reservas: formulario de Ola (mesas + omakase con pago) abierto encima de la página
   var RESERVA_URL = 'https://oladelivery.mx/reservar/yao';
+  var SITIO_API = 'https://oladelivery.mx/api/sitio/yao';
+  var OM_PRECIO = '$1,650 MXN';
   function abrirReserva(tipo) {
     var lang = (navigator.language || 'en').toLowerCase().indexOf('es') === 0 ? 'es' : 'en';
+    // El pago del omakase va en página completa: dentro de un iframe el navegador bloquea
+    // las cookies del antifraude de Clip y los cobros fallan.
+    if (tipo === 'omakase') { window.location.href = RESERVA_URL + '?tipo=omakase&lang=' + lang + '&volver=1'; return; }
     document.getElementById('rFrame').src = RESERVA_URL + '?tipo=' + (tipo === 'omakase' ? 'omakase' : 'mesa') + '&lang=' + lang;
     document.getElementById('rModal').classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -989,9 +987,45 @@
       book.style.display = '';
       book.setAttribute('data-reserva', r);
       book.textContent = r === 'omakase' ? 'Book & pay your seat' : 'Book a table';
-      note.innerHTML = r === 'omakase' ? '$1,300 MXN · $1,650 MXN with pairing &nbsp;·&nbsp; 12 seats' : 'Instant confirmation by email &nbsp;·&nbsp; Walk-ins welcome when available';
+      note.innerHTML = r === 'omakase' ? OM_PRECIO + ' per person · drinks à la carte &nbsp;·&nbsp; 12 seats' : 'Instant confirmation by email &nbsp;·&nbsp; Walk-ins welcome when available';
     }
   }
+  // Eventos y precio del omakase en vivo desde el POS de YAO
+  var MESES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var TIPOS = { ronqueo:'Ronqueo', omakase_especial:'Omakase', dj_night:'DJ Night', pop_up:'Pop-up', colaboracion:'Collab', karaoke:'Karaoke', cumbia_night:'Cumbia', brunch:'Brunch', otro:'Event' };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function mxn(n) { return '$' + Number(n).toLocaleString('en-US') + ' MXN'; }
+  function hora12(h) { if (!h) return ''; var p = h.split(':'), hh = +p[0]; return (hh % 12 || 12) + (p[1] !== '00' ? ':' + p[1] : '') + (hh < 12 ? 'AM' : 'PM'); }
+  function pintarEventos(lista) {
+    var box = document.getElementById('eventsList');
+    if (!lista.length) {
+      box.innerHTML = '<div class="erow"><div class="einfo"><h4>New dates coming soon</h4><p>Follow <a href="https://www.instagram.com/yao.baja/" target="_blank" style="color:var(--red);">@yao.baja</a> for the next special events</p></div></div>';
+      return;
+    }
+    box.innerHTML = lista.map(function (e) {
+      var f = e.fecha.split('-'), dia = f[2], mes = MESES[+f[1] - 1];
+      var info = [];
+      if (e.descripcion) info.push(esc(e.descripcion));
+      if (e.hora) info.push(hora12(e.hora));
+      if (e.con_tickets) info.push(e.precios && e.precios.length > 1 ? 'From ' + mxn(Math.min.apply(null, e.precios.map(function (x) { return x.precio; }))) : mxn(e.precio));
+      var cta = e.con_tickets
+        ? '<a href="' + esc(e.url) + '" target="_blank" rel="noopener" style="font-size:9px;font-weight:200;letter-spacing:2px;text-transform:uppercase;color:var(--black);background:var(--red);padding:8px 16px;text-decoration:none;white-space:nowrap;flex-shrink:0;">Tickets</a>'
+        : '<span class="earrow">→</span>';
+      var destacado = e.con_tickets ? ' style="border-left:2px solid var(--red);padding-left:16px;margin-left:-18px;"' : '';
+      return '<div class="erow"' + destacado + '>' +
+        '<div><div class="eday">' + dia + '</div><div class="emonth">' + mes + '</div></div>' +
+        '<span class="etag">' + esc(TIPOS[e.tipo] || 'Event') + '</span>' +
+        '<div class="einfo"><h4>' + esc(e.nombre) + '</h4><p>' + info.join(' · ') + '</p></div>' + cta + '</div>';
+    }).join('');
+  }
+  fetch(SITIO_API, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (d) {
+    pintarEventos(d.eventos || []);
+    if (d.omakase && d.omakase.precios && d.omakase.precios.length) {
+      OM_PRECIO = mxn(Math.min.apply(null, d.omakase.precios.map(function (x) { return x.precio; })));
+      document.querySelectorAll('[data-om-precio]').forEach(function (el) { el.textContent = OM_PRECIO; });
+    }
+  }).catch(function () { pintarEventos([]); });
+
   function toggleMenu() {
     document.getElementById('mobileMenu').classList.toggle('open');
     document.body.style.overflow = document.getElementById('mobileMenu').classList.contains('open') ? 'hidden' : '';
