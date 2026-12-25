@@ -217,7 +217,7 @@
   /* ── EVENTS ── */
   .events { padding:120px 0; background:var(--off-black); }
   .events-hd { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:56px; }
-  .erow { display:grid; grid-template-columns:76px 84px 1fr 24px; align-items:center; gap:28px; padding:26px 0; border-top:1px solid var(--white-faint); transition:opacity 0.2s; }
+  .erow { display:grid; grid-template-columns:76px 84px 1fr minmax(24px, auto); align-items:center; gap:28px; padding:26px 0; border-top:1px solid var(--white-faint); transition:opacity 0.2s; }
   .erow:hover { opacity:0.65; }
   .eday { font-size:38px; font-weight:100; letter-spacing:-1px; color:var(--white); line-height:1; }
   .emonth { font-size:9px; font-weight:200; letter-spacing:3px; text-transform:uppercase; color:var(--white-dim); }
@@ -379,7 +379,7 @@
     /* EVENTS */
     .events { padding:72px 0; }
     .events-hd { flex-direction:column; align-items:flex-start; gap:12px; margin-bottom:36px; }
-    .erow { grid-template-columns:52px 1fr; gap:16px; padding:20px 0; }
+    .erow { grid-template-columns:52px 1fr auto; gap:16px; padding:20px 0; }
     .eday { font-size:30px; }
     .erow[style*="border-left"] { padding-left:12px; margin-left:-14px; }
     .etag { display:none; }
