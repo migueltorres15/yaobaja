@@ -747,7 +747,8 @@
       <div class="section-label">IZAKAYA MENU</div>
       <div class="section-title">THE MENU</div>
     </div>
-    <div class="menu-grid">
+    <!-- El menú se reemplaza en vivo con los platillos marcados 🌐 en el POS; esto es el respaldo -->
+    <div class="menu-grid" id="menuGrid">
       <div class="mcat rv">
         <div class="mcat-label">/STARTERS</div>
         <div class="mitem"><div><h4>Wonton Tuna Spicy</h4><p>2 pzas</p></div><span class="mitem-price">$210</span></div>
@@ -786,7 +787,7 @@
       </div>
     </div>
 
-    <div class="drinks-grid rv">
+    <div class="drinks-grid rv" id="drinksGrid">
       <div class="drinks-col">
         <div class="mcat-label">/NON-ALCOHOLIC</div>
         <div class="mitem"><div><h4>Jasmin Tea</h4></div><span class="mitem-price">$60</span></div>
@@ -1077,8 +1078,33 @@
   document.getElementById('fModal').addEventListener('click', function (ev) { if (ev.target.id === 'fModal') cerrarDestacado(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrarDestacado(); });
 
+  // Menú en vivo desde el POS (platillos con 🌐 y disponibles)
+  var BEBIDAS = { 'Non-Alcoholic':'Non-Alcoholic', 'Cockteles':'Cocktails', 'Destilados':'Spirits', 'Sake':'Sake', 'Cerveza':'Beer' };
+  var CAT_EN = { 'Desayunos':'Breakfast', 'Postres':'Dessert' };
+  function itemHtml(x) { return '<div class="mitem"><div><h4>' + esc(x.nombre) + '</h4></div><span class="mitem-price">$' + Number(x.precio).toLocaleString('en-US') + '</span></div>'; }
+  function pintarMenu(menu) {
+    if (!menu || !menu.length) return; // sin platillos marcados: se queda el menú de respaldo
+    var comida = menu.filter(function (c) { return !BEBIDAS[c.categoria]; });
+    var bebidas = menu.filter(function (c) { return BEBIDAS[c.categoria]; });
+    if (comida.length) {
+      document.getElementById('menuGrid').innerHTML = comida.map(function (c) {
+        return '<div class="mcat rv in"><div class="mcat-label">/' + esc((CAT_EN[c.categoria] || c.categoria).toUpperCase()) + '</div>' + c.platillos.map(itemHtml).join('') + '</div>';
+      }).join('');
+    }
+    var cols = bebidas.map(function (c) {
+      return '<div class="drinks-col"><div class="mcat-label">/' + esc(BEBIDAS[c.categoria].toUpperCase()) + '</div>' + c.platillos.map(itemHtml).join('') + '</div>';
+    });
+    var hayAlcohol = bebidas.some(function (c) { return c.categoria !== 'Non-Alcoholic'; });
+    if (!hayAlcohol) {
+      cols.push('<div class="drinks-col"><div class="mcat-label">/SAKE & COCKTAILS</div><div class="mitem"><div><h4>Sake Selection</h4><p>Junmai, Ginjo, Daiginjo</p></div><span class="mitem-price">Ask</span></div><div class="mitem"><div><h4>Seasonal Cocktails</h4><p>Rotating menu</p></div><span class="mitem-price">Ask</span></div></div>');
+      cols.push('<div class="drinks-col"><div class="mcat-label">/SPIRITS</div><div class="mitem"><div><h4>Destilados Mexicanos</h4><p>Mezcal, raicilla, tequila & more</p></div><span class="mitem-price">Ask</span></div></div>');
+    }
+    if (bebidas.length) document.getElementById('drinksGrid').innerHTML = cols.join('');
+  }
+
   fetch(SITIO_API, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (d) {
     pintarEventos(d.eventos || []);
+    pintarMenu(d.menu);
     mostrarDestacado(d.destacado);
     if (d.omakase && d.omakase.precios && d.omakase.precios.length) {
       OM_PRECIO = mxn(Math.min.apply(null, d.omakase.precios.map(function (x) { return x.precio; })));
